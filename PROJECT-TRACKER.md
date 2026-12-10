@@ -5,8 +5,8 @@
 | Phase | Description | Status |
 |---|---|---|
 | 1 | Requirements and SRS | DONE |
-| 2 | Architecture and API Design | VALIDATION |
-| 3 | Backend Foundation | TODO |
+| 2 | Architecture and API Design | DONE |
+| 3 | Backend Foundation | IN PROGRESS |
 | 4 | Authentication and RBAC | TODO |
 | 5 | File Registration and Management | TODO |
 | 6 | File Movement and Workflow | TODO |
@@ -37,8 +37,8 @@
 - [x] 03 Database Schema
 - [x] 04 API Design
 - [x] 05 Architecture Decision Records
-- [ ] Cross-document consistency review
-- [ ] Phase 2 Git commit and push
+- [x] Cross-document consistency review
+- [x] Phase 2 Git commit and push
 
 ## Phase 3: Backend Foundation
 - [ ] FastAPI project structure
