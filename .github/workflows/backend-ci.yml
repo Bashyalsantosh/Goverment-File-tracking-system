@@ -1,0 +1,72 @@
+name: GFT-OAMS Backend CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - feature/2-initial-database-migration
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend-validation:
+    name: Backend Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare development environment
+        run: cp .env.example .env
+
+      - name: Build and start services
+        run: docker compose up --build -d
+
+      - name: Validate Python syntax
+        run: |
+          docker compose exec -T api \
+            python -m compileall -q app migrations
+
+      - name: Validate SQLAlchemy ORM
+        run: |
+          docker compose exec -T api python -c \
+          "from sqlalchemy.orm import configure_mappers; from app.db.base import Base; configure_mappers(); assert len(Base.metadata.tables) == 8; print('PASS: ORM validation - 8 tables')"
+
+      - name: Apply Alembic migrations
+        run: |
+          docker compose exec -T api alembic upgrade head
+
+      - name: Verify migration revision
+        run: |
+          docker compose exec -T api alembic current | tee migration-output.txt
+          grep -F "884ed2126307 (head)" migration-output.txt
+
+      - name: Verify API readiness
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent \
+              http://localhost:8000/api/v1/health/ready; then
+              echo
+              echo "PASS: API readiness"
+              exit 0
+            fi
+            sleep 2
+          done
+
+          echo "FAIL: API readiness check timed out"
+          docker compose logs
+          exit 1
+
+      - name: Show service logs on failure
+        if: failure()
+        run: docker compose logs
+
+      - name: Stop services
+        if: always()
+        run: docker compose down -v
