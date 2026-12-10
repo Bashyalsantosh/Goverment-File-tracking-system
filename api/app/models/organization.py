@@ -1,3 +1,7 @@
+
+from datetime import datetime
+from uuid import UUID
+
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
@@ -24,24 +28,32 @@ class Organization(Base):
         ),
     )
 
-    id: Mapped[object] = mapped_column(
+    id: Mapped[UUID] = mapped_column(
         Uuid(as_uuid=True),
         primary_key=True,
         server_default=text("gen_random_uuid()"),
     )
-    parent_id: Mapped[object | None] = mapped_column(
+    parent_id: Mapped[UUID | None] = mapped_column(
         Uuid(as_uuid=True),
         ForeignKey("organizations.id"),
         nullable=True,
     )
-    code: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
-    name: Mapped[str] = mapped_column(String(200), nullable=False)
-    organization_type: Mapped[str] = mapped_column(String(50), nullable=False)
+    code: Mapped[str] = mapped_column(
+        String(50), unique=True, nullable=False
+    )
+    name: Mapped[str] = mapped_column(
+        String(200), nullable=False
+    )
+    organization_type: Mapped[str] = mapped_column(
+        String(50), nullable=False
+    )
     is_active: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("TRUE")
     )
-    created_at: Mapped[object] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=func.now()
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
     )
 
     parent: Mapped["Organization | None"] = relationship(
@@ -69,18 +81,22 @@ class Position(Base):
         ),
     )
 
-    id: Mapped[object] = mapped_column(
+    id: Mapped[UUID] = mapped_column(
         Uuid(as_uuid=True),
         primary_key=True,
         server_default=text("gen_random_uuid()"),
     )
-    organization_id: Mapped[object] = mapped_column(
+    organization_id: Mapped[UUID] = mapped_column(
         Uuid(as_uuid=True),
         ForeignKey("organizations.id"),
         nullable=False,
     )
-    position_code: Mapped[str] = mapped_column(String(50), nullable=False)
-    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    position_code: Mapped[str] = mapped_column(
+        String(50), nullable=False
+    )
+    title: Mapped[str] = mapped_column(
+        String(200), nullable=False
+    )
     is_active: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("TRUE")
     )
@@ -103,40 +119,50 @@ class UserPositionAssignment(Base):
         ),
     )
 
-    id: Mapped[object] = mapped_column(
+    id: Mapped[UUID] = mapped_column(
         Uuid(as_uuid=True),
         primary_key=True,
         server_default=text("gen_random_uuid()"),
     )
-    user_id: Mapped[object] = mapped_column(
+    user_id: Mapped[UUID] = mapped_column(
         Uuid(as_uuid=True),
         ForeignKey("users.id"),
         nullable=False,
     )
-    position_id: Mapped[object] = mapped_column(
+    position_id: Mapped[UUID] = mapped_column(
         Uuid(as_uuid=True),
         ForeignKey("positions.id"),
         nullable=False,
     )
-    effective_from: Mapped[object] = mapped_column(
+    effective_from: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
     )
-    effective_to: Mapped[object | None] = mapped_column(
+    effective_to: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         nullable=True,
     )
-    assigned_by: Mapped[object | None] = mapped_column(
+    assigned_by: Mapped[UUID | None] = mapped_column(
         Uuid(as_uuid=True),
         ForeignKey("users.id"),
         nullable=True,
     )
-    created_at: Mapped[object] = mapped_column(
+    created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
         server_default=func.now(),
     )
 
+    user: Mapped["User"] = relationship(
+        "User",
+        back_populates="position_assignments",
+        foreign_keys=[user_id],
+    )
+    assigned_by_user: Mapped["User | None"] = relationship(
+        "User",
+        back_populates="position_assignments_made",
+        foreign_keys=[assigned_by],
+    )
     position: Mapped["Position"] = relationship(
         back_populates="assignments",
     )
