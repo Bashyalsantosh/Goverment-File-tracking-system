@@ -1,7 +1,5 @@
-mkdir -p docs/phase-01-requirements
 
-cat > docs/phase-01-requirements/01-project-overview.md <<'EOF'
-# GFT-OAMS - Project Overview
+
 
 ## Project Name
 Government File Tracking and Officer Accountability Management System
