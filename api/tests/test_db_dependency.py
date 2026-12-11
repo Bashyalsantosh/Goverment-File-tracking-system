@@ -47,18 +47,16 @@ def test_get_db_rolls_back_and_closes_on_exception():
         mock_session.close.assert_called_once()
 
 
-def test_fastapi_dependency_reuses_session_and_closes():
-    mock_session = MagicMock()
+def test_fastapi_uses_separate_sessions_for_separate_requests():
+    session_a = MagicMock()
+    session_b = MagicMock()
     app = FastAPI()
 
-    def endpoint_a(db: Session = Depends(get_db)):
+    def endpoint(db: Session = Depends(get_db)):
         return {"session_id": id(db)}
 
-    def endpoint_b(db: Session = Depends(get_db)):
-        return {"session_id": id(db)}
-
-    app.get("/first")(endpoint_a)
-    app.get("/second")(endpoint_b)
+    app.get("/first")(endpoint)
+    app.get("/second")(endpoint)
 
     async def make_requests():
         async with httpx.AsyncClient(
@@ -71,19 +69,21 @@ def test_fastapi_dependency_reuses_session_and_closes():
 
     with patch(
         "app.db.dependencies.SessionLocal",
-        return_value=mock_session,
+        side_effect=[session_a, session_b],
     ) as session_factory:
         first, second = asyncio.run(make_requests())
 
     assert first.status_code == 200
     assert second.status_code == 200
-    assert first.json()["session_id"] == id(mock_session)
-    assert second.json()["session_id"] == id(mock_session)
+    assert first.json()["session_id"] == id(session_a)
+    assert second.json()["session_id"] == id(session_b)
+    assert session_a is not session_b
 
     assert session_factory.call_count == 2
-    assert mock_session.close.call_count == 2
-    mock_session.rollback.assert_not_called()
-
+    session_a.close.assert_called_once()
+    session_b.close.assert_called_once()
+    session_a.rollback.assert_not_called()
+    session_b.rollback.assert_not_called()
 
 def test_fastapi_reuses_dependency_within_same_request():
     mock_session = MagicMock()
