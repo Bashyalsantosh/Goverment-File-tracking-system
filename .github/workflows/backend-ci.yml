@@ -8,6 +8,7 @@ on:
     branches:
       - feature/2-initial-database-migration
       - feature/4-database-session-dependency
+      - feature/5-backend-integration-tests
   workflow_dispatch:
 
 permissions:

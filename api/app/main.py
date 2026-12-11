@@ -36,8 +36,10 @@ def readiness():
             settings.redis_url,
             socket_connect_timeout=2,
         )
-        redis_client.ping()
-        redis_client.close()
+        try:
+            redis_client.ping()
+        finally:
+            redis_client.close()
 
         return {
             "status": "ready",
