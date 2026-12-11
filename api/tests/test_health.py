@@ -125,6 +125,8 @@ def test_sqlalchemy_orm_mappers_and_tables():
         "permissions",
         "user_roles",
         "role_permissions",
+        "audit_events",
+        "refresh_tokens",
     }
 
     assert set(Base.metadata.tables.keys()) == expected_tables

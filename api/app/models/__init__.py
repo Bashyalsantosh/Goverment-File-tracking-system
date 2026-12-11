@@ -1,5 +1,7 @@
+from app.models.audit import AuditEvent
 from app.models.identity import (
     Permission,
+    RefreshToken,
     Role,
     RolePermission,
     User,
@@ -12,6 +14,8 @@ from app.models.organization import (
 )
 
 __all__ = [
+    "AuditEvent",
+    "RefreshToken",
     "Organization",
     "Position",
     "UserPositionAssignment",
