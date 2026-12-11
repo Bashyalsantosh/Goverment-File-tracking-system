@@ -7,6 +7,7 @@ on:
   push:
     branches:
       - feature/2-initial-database-migration
+      - feature/4-database-session-dependency
   workflow_dispatch:
 
 permissions:
@@ -28,10 +29,20 @@ jobs:
       - name: Build and start services
         run: docker compose up --build -d
 
+      - name: Install development dependencies
+        run: |
+          docker compose exec -T api \
+            python -m pip install -r requirements-dev.txt
+
       - name: Validate Python syntax
         run: |
           docker compose exec -T api \
-            python -m compileall -q app migrations
+            python -m compileall -q app migrations tests
+
+      - name: Run automated backend tests
+        run: |
+          docker compose exec -T api \
+            pytest -v -W error tests/
 
       - name: Validate SQLAlchemy ORM
         run: |
