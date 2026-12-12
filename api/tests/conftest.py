@@ -9,34 +9,34 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 ENV_FILE = PROJECT_ROOT / ".env"
 TEST_DATABASE = "gft_oams_test"
 
-if not ENV_FILE.is_file():
-    raise RuntimeError("Project .env file not found")
-
 env_values = {}
 
-for line in ENV_FILE.read_text().splitlines():
-    line = line.strip()
+if ENV_FILE.is_file():
+    for line in ENV_FILE.read_text().splitlines():
+        line = line.strip()
 
-    if not line or line.startswith("#") or "=" not in line:
-        continue
+        if not line or line.startswith("#") or "=" not in line:
+            continue
 
-    key, value = line.split("=", 1)
-    env_values[key.strip()] = value.strip().strip('"').strip("'")
+        key, value = line.split("=", 1)
+        env_values[key.strip()] = value.strip().strip('"').strip("'")
 
-raw_database_url = env_values.get("DATABASE_URL")
+raw_database_url = (
+    env_values.get("DATABASE_URL") or os.environ.get("DATABASE_URL")
+)
 
 if not raw_database_url:
-    raise RuntimeError("DATABASE_URL is missing from .env")
+    raise RuntimeError("DATABASE_URL is not configured")
 
 source_url = make_url(raw_database_url)
 
 if source_url.database != "gft_oams":
     raise RuntimeError("Unexpected source database; refusing test setup")
 
-test_url = source_url.set(
-    database=TEST_DATABASE,
-    host="localhost",
-)
+test_url = source_url.set(database=TEST_DATABASE)
+
+if ENV_FILE.is_file():
+    test_url = test_url.set(host="localhost")
 
 if test_url.database != TEST_DATABASE:
     raise RuntimeError("Unsafe test database configuration")

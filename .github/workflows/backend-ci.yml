@@ -40,6 +40,11 @@ jobs:
           docker compose exec -T api \
             python -m compileall -q app migrations tests
 
+      - name: Prepare test database
+        run: |
+          docker compose exec -T api python -c 'import os; from sqlalchemy import create_engine, text; e = create_engine(os.environ["DATABASE_URL"], isolation_level="AUTOCOMMIT"); e.connect().execute(text("CREATE DATABASE gft_oams_test"))'
+          docker compose exec -T api sh -c 'DATABASE_URL="${DATABASE_URL%/*}/gft_oams_test" alembic upgrade head'
+
       - name: Run automated backend tests
         run: |
           docker compose exec -T api \
