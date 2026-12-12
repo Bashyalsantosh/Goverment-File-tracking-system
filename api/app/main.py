@@ -2,13 +2,22 @@ from fastapi import FastAPI, HTTPException
 from redis import Redis
 from sqlalchemy import text
 
+from app.api.v1.router import api_router
 from app.core.config import settings
+from app.core.errors import register_exception_handlers
 from app.db.session import engine
 
 app = FastAPI(
     title=settings.app_name,
     version="0.1.0",
     description="Government File Tracking and Officer Accountability Management System",
+)
+
+register_exception_handlers(app)
+
+app.include_router(
+    api_router,
+    prefix=settings.api_v1_prefix,
 )
 
 
