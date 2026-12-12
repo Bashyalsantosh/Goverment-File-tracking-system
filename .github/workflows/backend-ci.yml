@@ -40,6 +40,11 @@ jobs:
           docker compose exec -T api \
             python -m compileall -q app migrations tests
 
+      - name: Prepare test database
+        run: |
+          docker compose exec -T api python -c 'import os; from sqlalchemy import create_engine, text; e = create_engine(os.environ["DATABASE_URL"], isolation_level="AUTOCOMMIT"); e.connect().execute(text("CREATE DATABASE gft_oams_test"))'
+          docker compose exec -T api sh -c 'DATABASE_URL="${DATABASE_URL%/*}/gft_oams_test" alembic upgrade head'
+
       - name: Run automated backend tests
         run: |
           docker compose exec -T api \
@@ -48,7 +53,7 @@ jobs:
       - name: Validate SQLAlchemy ORM
         run: |
           docker compose exec -T api python -c \
-          "from sqlalchemy.orm import configure_mappers; from app.db.base import Base; configure_mappers(); assert len(Base.metadata.tables) == 8; print('PASS: ORM validation - 8 tables')"
+          "from sqlalchemy.orm import configure_mappers; from app.db.base import Base; configure_mappers(); assert len(Base.metadata.tables) == 10; print('PASS: ORM validation - 10 tables')"
 
       - name: Apply Alembic migrations
         run: |
@@ -57,7 +62,7 @@ jobs:
       - name: Verify migration revision
         run: |
           docker compose exec -T api alembic current | tee migration-output.txt
-          grep -F "884ed2126307 (head)" migration-output.txt
+          grep -F "3a394b8d2b8e (head)" migration-output.txt
 
       - name: Verify API readiness
         run: |
